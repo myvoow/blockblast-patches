@@ -1,3 +1,9 @@
+## [1.1.6](https://github.com/myvoow/blockblast-patches/compare/v1.1.5...v1.1.6) (2026-12-10)
+
+### Bug Fixes
+
+* multiply scores via the game's score proxies ([8d30be7](https://github.com/myvoow/blockblast-patches/commit/8d30be7e627107b8029529340b716bbd7d3ebc7c))
+
 ## [1.1.5](https://github.com/myvoow/blockblast-patches/compare/v1.1.4...v1.1.5) (2026-12-10)
 
 ### Bug Fixes
