@@ -1,3 +1,9 @@
+## [1.1.4](https://github.com/myvoow/blockblast-patches/compare/v1.1.3...v1.1.4) (2026-12-10)
+
+### Bug Fixes
+
+* learn which game function carries the points ([a41e477](https://github.com/myvoow/blockblast-patches/commit/a41e4772d22c4ee8c13a054d1024fb36dd6dc0c4))
+
 ## [1.1.3](https://github.com/myvoow/blockblast-patches/compare/v1.1.2...v1.1.3) (2026-12-10)
 
 ### Bug Fixes
