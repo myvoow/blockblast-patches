@@ -1,3 +1,9 @@
+## [1.1.3](https://github.com/myvoow/blockblast-patches/compare/v1.1.2...v1.1.3) (2026-12-10)
+
+### Bug Fixes
+
+* find the score where the game keeps it ([03dd81e](https://github.com/myvoow/blockblast-patches/commit/03dd81e426816342cacb6c2c54260d46c33e2b53))
+
 ## [1.1.2](https://github.com/myvoow/blockblast-patches/compare/v1.1.1...v1.1.2) (2026-12-10)
 
 ### Bug Fixes

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-10T08:05:58",
-  "description": "## [1.1.2](https://github.com/myvoow/blockblast-patches/compare/v1.1.1...v1.1.2) (2026-12-10)\n\n### Bug Fixes\n\n* multiply the score in the game's score model ([55a0c19](https://github.com/myvoow/blockblast-patches/commit/55a0c19bf7c16e05145e4154867a50cfce79390e))",
-  "download_url": "https://github.com/myvoow/blockblast-patches/releases/download/v1.1.2/patches-1.1.2.mpp",
+  "created_at": "2026-12-10T08:19:55",
+  "description": "## [1.1.3](https://github.com/myvoow/blockblast-patches/compare/v1.1.2...v1.1.3) (2026-12-10)\n\n### Bug Fixes\n\n* find the score where the game keeps it ([03dd81e](https://github.com/myvoow/blockblast-patches/commit/03dd81e426816342cacb6c2c54260d46c33e2b53))",
+  "download_url": "https://github.com/myvoow/blockblast-patches/releases/download/v1.1.3/patches-1.1.3.mpp",
   "signature_download_url": "",
-  "version": "1.1.2"
+  "version": "1.1.3"
 }
