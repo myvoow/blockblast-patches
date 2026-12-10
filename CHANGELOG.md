@@ -1,3 +1,9 @@
+## [1.1.5](https://github.com/myvoow/blockblast-patches/compare/v1.1.4...v1.1.5) (2026-12-10)
+
+### Bug Fixes
+
+* say the score hook is idle at x1 ([8b9257f](https://github.com/myvoow/blockblast-patches/commit/8b9257f349762cc1b9057fc84a58b6e633e8c7ac))
+
 ## [1.1.4](https://github.com/myvoow/blockblast-patches/compare/v1.1.3...v1.1.4) (2026-12-10)
 
 ### Bug Fixes
