@@ -1,3 +1,9 @@
+## [1.1.2](https://github.com/myvoow/blockblast-patches/compare/v1.1.1...v1.1.2) (2026-12-10)
+
+### Bug Fixes
+
+* multiply the score in the game's score model ([55a0c19](https://github.com/myvoow/blockblast-patches/commit/55a0c19bf7c16e05145e4154867a50cfce79390e))
+
 ## [1.1.1](https://github.com/myvoow/blockblast-patches/compare/v1.1.0...v1.1.1) (2026-12-10)
 
 ### Bug Fixes
