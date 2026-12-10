@@ -82,6 +82,30 @@ public final class NetBlock {
             "cross-sync.afafb.com", "cross-sync-test.afafb.com",
     };
 
+    /** Remote Cocos JS hot-update and remote trait bundle CDN hosts. */
+    private static final String[] HOT_UPDATE_HOSTS = {
+            "bband1.afafb.com", "bbios1.afafb.com",
+            "horizon.afafb.com", "horizon-dev.afafb.com", "horizon-prepub.afafb.com",
+    };
+
+    /** Remote ML / AI inference and behavioral profiling servers. */
+    private static final String[] ML_HOSTS = {
+            "ai-server.afafb.com", "ai-commom-model.afafb.com", "ai-robot-hub.afafb.com",
+            "ai-server-commerce.afafb.com", "ai-server-product-wx.afafb.com",
+            "middle-inference-gateway.afafb.com",
+            "middle-inference-platform-bb-gp-user-growth.afafb.com",
+            "middle-inference-platform-bb-ios-user-growth.afafb.com",
+            "pai-eas.aliyuncs.com", "block-data-service.afafb.com",
+            "block-rank-target.afafb.com", "ali-minos.afafb.com",
+    };
+
+    /** Server-side rigged piece / dynamic difficulty recommendation hosts. */
+    private static final String[] RIGGED_ALGO_HOSTS = {
+            "block-algo-online.afafb.com", "block-hard-recom.afafb.com",
+            "block-alg-recom.afafb.com", "user-skill-eval.afafb.com",
+            "block-ucb.afafb.com",
+    };
+
     private static final Set<String> LOGGED = Collections.synchronizedSet(new HashSet<String>());
 
     private NetBlock() {
@@ -97,13 +121,40 @@ public final class NetBlock {
         return false;
     }
 
+    /** Replaced with {@code return true} by the "Block hot updates" patch. */
+    public static boolean blockHotUpdates() {
+        return false;
+    }
+
+    /** Replaced with {@code return true} by the "Disable ML profiling" patch. */
+    public static boolean blockMlProfiling() {
+        return false;
+    }
+
+    /** Replaced with {@code return true} by the "Fair pieces" patch. */
+    public static boolean blockRiggedAlgo() {
+        return false;
+    }
+
+    /** Replaced with {@code return true} by the "Offline mode" patch. */
+    public static boolean blockAll() {
+        return false;
+    }
+
     public static boolean isBlocked(String host) {
         if (host == null || host.isEmpty()) return false;
         String normalized = host.toLowerCase(Locale.ROOT);
         if (normalized.endsWith(".")) normalized = normalized.substring(0, normalized.length() - 1);
+        if ("127.0.0.1".equals(normalized) || "localhost".equals(normalized) || "::1".equals(normalized)) {
+            return false;
+        }
 
-        boolean blocked = (blockAds() && matches(normalized, AD_HOSTS))
-                || (blockTelemetry() && matches(normalized, TELEMETRY_HOSTS));
+        boolean blocked = blockAll()
+                || (blockAds() && matches(normalized, AD_HOSTS))
+                || (blockTelemetry() && matches(normalized, TELEMETRY_HOSTS))
+                || (blockHotUpdates() && matches(normalized, HOT_UPDATE_HOSTS))
+                || (blockMlProfiling() && matches(normalized, ML_HOSTS))
+                || (blockRiggedAlgo() && matches(normalized, RIGGED_ALGO_HOSTS));
         if (blocked && LOGGED.add(normalized)) {
             Log.i(TAG, "Blocked " + normalized);
         }
@@ -125,7 +176,7 @@ public final class NetBlock {
 
     /** Replaces {@code url.openConnection(proxy)}. */
     public static URLConnection openConnection(URL url, Proxy proxy) throws IOException {
-        if (url != null && isBlocked(url.getHost())) return new URL(DEAD_URL).openConnection(proxy);
+        if (url != null && isBlocked(url.getHost())) return new URL(DEAD_URL).openConnection(Proxy.NO_PROXY);
         return url.openConnection(proxy);
     }
 

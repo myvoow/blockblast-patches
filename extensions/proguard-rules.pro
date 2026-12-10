@@ -3,8 +3,8 @@
   *;
 }
 
-# No optimization: the patches replace the bodies of the flag getters (NetBlock.blockAds and
-# NetBlock.blockTelemetry), so their values must not be inlined into the callers.
+# No optimization: the patches replace the bodies of the flag getters (NetBlock.* and
+# ModFlags.*), so their values must not be inlined into the callers.
 -dontoptimize
 -keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*,SourceFile,LineNumberTable
 

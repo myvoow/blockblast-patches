@@ -20,7 +20,7 @@ public final class ModInit extends ContentProvider {
         try {
             ScoreMod.init(getContext());
         } catch (Throwable t) {
-            Log.e(ScoreMod.TAG, "Score multiplier: init", t);
+            Log.e(ScoreMod.TAG, "Mod: init", t);
         }
         return true;
     }

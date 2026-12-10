@@ -26,7 +26,7 @@ import android.widget.TextView;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Hidden settings panel of the score multiplier, drawn over the game. */
+/** Hidden settings and rescue tools panel, drawn over the game after 5 top-right taps. */
 final class ScorePanel {
     private static final Object PANEL_TAG = "blockblast_patches_panel";
     private static final float[] PRESETS = {1f, 2f, 5f, 10f};
@@ -34,6 +34,8 @@ final class ScorePanel {
 
     private static final int COLOR_CARD = 0xF0202233;
     private static final int COLOR_BUTTON = 0xFF3B6FE0;
+    private static final int COLOR_TOOL = 0xFF2B8A6E;
+    private static final int COLOR_DANGER = 0xFFC0392B;
     private static final int COLOR_SELECTED = 0xFFFFB300;
     private static final int COLOR_SECONDARY = 0xFF4A4D63;
 
@@ -44,8 +46,10 @@ final class ScorePanel {
 
     private final Activity activity;
     private final FrameLayout root;
+    private final boolean hasScore;
+    private final boolean hasBoardTools;
     private final TextView value;
-    private final TextView[] presetButtons = new TextView[PRESETS.length];
+    private final TextView[] presetButtons;
     private final SeekBar slider;
     private final EditText input;
     private final TextView status;
@@ -67,6 +71,8 @@ final class ScorePanel {
 
     private ScorePanel(Activity activity) {
         this.activity = activity;
+        this.hasScore = ModFlags.scoreMultiplier();
+        this.hasBoardTools = ModFlags.boardTools();
 
         root = new FrameLayout(activity) {
             @Override
@@ -101,84 +107,123 @@ final class ScorePanel {
         card.setPadding(pad, pad, pad, pad);
         card.setBackgroundDrawable(rounded(COLOR_CARD, 16));
         card.setClickable(true);
-        FrameLayout.LayoutParams cardParams = new FrameLayout.LayoutParams(dp(300),
+        FrameLayout.LayoutParams cardParams = new FrameLayout.LayoutParams(dp(304),
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
         root.addView(card, cardParams);
 
-        TextView title = text("Multiplicateur de score", 18);
+        String titleText = hasScore && hasBoardTools
+                ? "Block Blast Mod"
+                : hasBoardTools ? "Outils de plateau" : "Multiplicateur de score";
+        TextView title = text(titleText, 18);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         card.addView(title);
 
-        value = text("", 30);
-        value.setTypeface(Typeface.DEFAULT_BOLD);
-        value.setGravity(Gravity.CENTER);
-        card.addView(value, matchWidth(dp(8)));
+        if (hasScore) {
+            value = text("", 30);
+            value.setTypeface(Typeface.DEFAULT_BOLD);
+            value.setGravity(Gravity.CENTER);
+            card.addView(value, matchWidth(dp(8)));
 
-        LinearLayout presets = new LinearLayout(activity);
-        presets.setOrientation(LinearLayout.HORIZONTAL);
-        for (int i = 0; i < PRESETS.length; i++) {
-            final float preset = PRESETS[i];
-            TextView button = button(ScoreMod.format(preset), COLOR_BUTTON);
-            button.setOnClickListener(new View.OnClickListener() {
+            presetButtons = new TextView[PRESETS.length];
+            LinearLayout presets = new LinearLayout(activity);
+            presets.setOrientation(LinearLayout.HORIZONTAL);
+            for (int i = 0; i < PRESETS.length; i++) {
+                final float preset = PRESETS[i];
+                TextView button = button(ScoreMod.format(preset), COLOR_BUTTON);
+                button.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        apply(preset);
+                    }
+                });
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(40), 1f);
+                if (i > 0) params.leftMargin = dp(6);
+                presets.addView(button, params);
+                presetButtons[i] = button;
+            }
+            card.addView(presets, matchWidth(dp(8)));
+
+            slider = new SeekBar(activity);
+            slider.setMax(SLIDER_MAX - 1);
+            slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
                 @Override
-                public void onClick(View v) {
-                    apply(preset);
+                public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                    if (fromUser && !updating) apply(progress + 1);
+                }
+
+                @Override
+                public void onStartTrackingTouch(SeekBar seekBar) {
+                }
+
+                @Override
+                public void onStopTrackingTouch(SeekBar seekBar) {
                 }
             });
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(40), 1f);
-            if (i > 0) params.leftMargin = dp(6);
-            presets.addView(button, params);
-            presetButtons[i] = button;
+            card.addView(slider, matchWidth(dp(12)));
+
+            LinearLayout free = new LinearLayout(activity);
+            free.setOrientation(LinearLayout.HORIZONTAL);
+            free.setGravity(Gravity.CENTER_VERTICAL);
+            input = new EditText(activity);
+            input.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+            input.setImeOptions(EditorInfo.IME_ACTION_DONE);
+            input.setSingleLine(true);
+            input.setHint("1 à " + (int) ScoreMod.MAX);
+            input.setTextColor(Color.WHITE);
+            input.setHintTextColor(0xFF9EA2B8);
+            input.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+                @Override
+                public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
+                    applyInput();
+                    return true;
+                }
+            });
+            free.addView(input, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            TextView ok = button("OK", COLOR_BUTTON);
+            ok.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    applyInput();
+                }
+            });
+            LinearLayout.LayoutParams okParams = new LinearLayout.LayoutParams(dp(56), dp(40));
+            okParams.leftMargin = dp(6);
+            free.addView(ok, okParams);
+            card.addView(free, matchWidth(dp(4)));
+        } else {
+            value = null;
+            presetButtons = null;
+            slider = null;
+            input = null;
         }
-        card.addView(presets, matchWidth(dp(8)));
 
-        slider = new SeekBar(activity);
-        slider.setMax(SLIDER_MAX - 1);
-        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                if (fromUser && !updating) apply(progress + 1);
-            }
-
-            @Override
-            public void onStartTrackingTouch(SeekBar seekBar) {
-            }
-
-            @Override
-            public void onStopTrackingTouch(SeekBar seekBar) {
-            }
-        });
-        card.addView(slider, matchWidth(dp(12)));
-
-        LinearLayout free = new LinearLayout(activity);
-        free.setOrientation(LinearLayout.HORIZONTAL);
-        free.setGravity(Gravity.CENTER_VERTICAL);
-        input = new EditText(activity);
-        input.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        input.setImeOptions(EditorInfo.IME_ACTION_DONE);
-        input.setSingleLine(true);
-        input.setHint("1 à " + (int) ScoreMod.MAX);
-        input.setTextColor(Color.WHITE);
-        input.setHintTextColor(0xFF9EA2B8);
-        input.setOnEditorActionListener(new TextView.OnEditorActionListener() {
-            @Override
-            public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
-                applyInput();
-                return true;
-            }
-        });
-        free.addView(input, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView ok = button("OK", COLOR_BUTTON);
-        ok.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                applyInput();
-            }
-        });
-        LinearLayout.LayoutParams okParams = new LinearLayout.LayoutParams(dp(56), dp(40));
-        okParams.leftMargin = dp(6);
-        free.addView(ok, okParams);
-        card.addView(free, matchWidth(dp(4)));
+        if (hasBoardTools) {
+            LinearLayout tools = new LinearLayout(activity);
+            tools.setOrientation(LinearLayout.HORIZONTAL);
+            TextView reroll = button("Nouvelles pièces", COLOR_TOOL);
+            reroll.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            reroll.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    close();
+                    ScoreMod.rerollPieces();
+                }
+            });
+            tools.addView(reroll, new LinearLayout.LayoutParams(0, dp(42), 1f));
+            TextView clear = button("Vider plateau", COLOR_DANGER);
+            clear.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            clear.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    close();
+                    ScoreMod.clearBoard();
+                }
+            });
+            LinearLayout.LayoutParams clearParams = new LinearLayout.LayoutParams(0, dp(42), 1f);
+            clearParams.leftMargin = dp(8);
+            tools.addView(clear, clearParams);
+            card.addView(tools, matchWidth(dp(10)));
+        }
 
         status = text("", 12);
         status.setTextColor(0xFFB8BCD0);
@@ -191,14 +236,16 @@ final class ScorePanel {
 
         LinearLayout actions = new LinearLayout(activity);
         actions.setOrientation(LinearLayout.HORIZONTAL);
-        TextView reset = button("Reset", COLOR_SECONDARY);
-        reset.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                apply(ScoreMod.MIN);
-            }
-        });
-        actions.addView(reset, new LinearLayout.LayoutParams(0, dp(44), 1f));
+        if (hasScore) {
+            TextView reset = button("Reset", COLOR_SECONDARY);
+            reset.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    apply(ScoreMod.MIN);
+                }
+            });
+            actions.addView(reset, new LinearLayout.LayoutParams(0, dp(44), 1f));
+        }
         TextView close = button("Fermer", COLOR_BUTTON);
         close.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -207,7 +254,7 @@ final class ScorePanel {
             }
         });
         LinearLayout.LayoutParams closeParams = new LinearLayout.LayoutParams(0, dp(44), 1f);
-        closeParams.leftMargin = dp(8);
+        if (hasScore) closeParams.leftMargin = dp(8);
         actions.addView(close, closeParams);
         card.addView(actions, matchWidth(dp(12)));
     }
@@ -237,6 +284,7 @@ final class ScorePanel {
     }
 
     private void applyInput() {
+        if (input == null) return;
         String raw = input.getText().toString().trim().replace(',', '.');
         if (raw.length() == 0) return;
         try {
@@ -249,13 +297,15 @@ final class ScorePanel {
     }
 
     private void updateValue() {
-        float m = ScoreMod.get();
-        value.setText(ScoreMod.format(m));
-        updating = true;
-        slider.setProgress(Math.max(0, Math.min(SLIDER_MAX, Math.round(m))) - 1);
-        updating = false;
-        for (int i = 0; i < PRESETS.length; i++) {
-            presetButtons[i].setBackgroundDrawable(rounded(PRESETS[i] == m ? COLOR_SELECTED : COLOR_BUTTON, 10));
+        if (hasScore) {
+            float m = ScoreMod.get();
+            value.setText(ScoreMod.format(m));
+            updating = true;
+            slider.setProgress(Math.max(0, Math.min(SLIDER_MAX, Math.round(m))) - 1);
+            updating = false;
+            for (int i = 0; i < PRESETS.length; i++) {
+                presetButtons[i].setBackgroundDrawable(rounded(PRESETS[i] == m ? COLOR_SELECTED : COLOR_BUTTON, 10));
+            }
         }
         updateStatus();
     }
@@ -272,27 +322,41 @@ final class ScorePanel {
         if (report == null) return sb.append("Moteur : en attente du jeu").toString();
         try {
             JSONObject json = new JSONObject(report);
-            float mult = (float) json.optDouble("m", 1);
-            sb.append("Moteur OK · ").append(ScoreMod.format(mult))
-                    .append(" (v").append(json.optInt("v", 0)).append(')');
+            sb.append("Moteur OK");
+            if (hasScore) {
+                float mult = (float) json.optDouble("m", 1);
+                sb.append(" · ").append(ScoreMod.format(mult));
+            }
+            sb.append(" (v").append(json.optInt("v", 0)).append(')');
 
-            JSONArray modes = json.optJSONArray("h");
-            if (modes != null && modes.length() > 0) {
-                sb.append("\nHooks actifs : ");
-                for (int i = 0; i < modes.length(); i++) {
-                    if (i > 0) sb.append(", ");
-                    sb.append(modes.getString(i));
+            if (hasScore) {
+                JSONArray modes = json.optJSONArray("h");
+                if (modes != null && modes.length() > 0) {
+                    sb.append("\nScore : ");
+                    for (int i = 0; i < modes.length(); i++) {
+                        if (i > 0) sb.append(", ");
+                        sb.append(modes.getString(i));
+                    }
+                } else {
+                    sb.append("\nScore : en attente d'une partie");
                 }
-            } else {
-                sb.append("\nHooks : en attente d'une partie");
+                float mult = (float) json.optDouble("m", 1);
+                if (mult == ScoreMod.MIN) {
+                    sb.append("\nInactif à x1 (choisis un multiplicateur)");
+                }
             }
 
-            if (mult == ScoreMod.MIN) {
-                sb.append("\nInactif à x1 (choisis un multiplicateur)");
+            JSONArray feats = json.optJSONArray("a");
+            if (feats != null && feats.length() > 0) {
+                sb.append("\nMods : ");
+                for (int i = 0; i < feats.length(); i++) {
+                    if (i > 0) sb.append(", ");
+                    sb.append(feats.getString(i));
+                }
             }
 
             if (!json.isNull("s") && json.has("s")) {
-                sb.append("\nScore : ").append(json.opt("s"));
+                sb.append("\nPoints : ").append(json.opt("s"));
                 if (!json.isNull("b") && json.has("b")) {
                     sb.append(" · Meilleur : ").append(json.opt("b"));
                 }
@@ -316,6 +380,7 @@ final class ScorePanel {
     }
 
     private void hideKeyboard() {
+        if (input == null) return;
         InputMethodManager imm = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
         if (imm != null) imm.hideSoftInputFromWindow(input.getWindowToken(), 0);
     }

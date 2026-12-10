@@ -14,6 +14,7 @@ internal object Constants {
     const val EXTENSION_PREFIX = "Lapp/blockblast/extension/"
 
     const val ADS_CLASS = "${EXTENSION_PREFIX}Ads;"
+    const val MOD_FLAGS_CLASS = "${EXTENSION_PREFIX}ModFlags;"
     const val NET_BLOCK_CLASS = "${EXTENSION_PREFIX}NetBlock;"
 
     val COMPATIBILITY_BLOCK_BLAST = Compatibility(

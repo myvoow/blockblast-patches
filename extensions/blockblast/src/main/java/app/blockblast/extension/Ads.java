@@ -164,8 +164,18 @@ public final class Ads {
     // region Banners
 
     /** Replaces MaxAdView.loadAd(): the banner never loads and takes no space. */
-    public static void hideBanner(View banner) {
-        if (banner != null) banner.setVisibility(View.GONE);
+    public static void hideBanner(final View banner) {
+        if (banner == null) return;
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            banner.setVisibility(View.GONE);
+        } else {
+            MAIN.post(new Runnable() {
+                @Override
+                public void run() {
+                    banner.setVisibility(View.GONE);
+                }
+            });
+        }
     }
 
     // endregion
