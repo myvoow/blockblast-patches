@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/myvoow/blockblast-patches/compare/v1.1.6...v1.2.0) (2026-12-10)
+
+### New Features
+
+* add 14 gameplay, performance, anti-annoyance and privacy patches ([2c83104](https://github.com/myvoow/blockblast-patches/commit/2c831049619283101606f3d7f7bcccf4f6d54633))
+
 ## [1.1.6](https://github.com/myvoow/blockblast-patches/compare/v1.1.5...v1.1.6) (2026-12-10)
 
 ### Bug Fixes

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-10T20:03:01",
-  "description": "## [1.1.6](https://github.com/myvoow/blockblast-patches/compare/v1.1.5...v1.1.6) (2026-12-10)\n\n### Bug Fixes\n\n* multiply scores via the game's score proxies ([8d30be7](https://github.com/myvoow/blockblast-patches/commit/8d30be7e627107b8029529340b716bbd7d3ebc7c))",
-  "download_url": "https://github.com/myvoow/blockblast-patches/releases/download/v1.1.6/patches-1.1.6.mpp",
+  "created_at": "2026-12-10T20:47:02",
+  "description": "## [1.2.0](https://github.com/myvoow/blockblast-patches/compare/v1.1.6...v1.2.0) (2026-12-10)\n\n### New Features\n\n* add 14 gameplay, performance, anti-annoyance and privacy patches ([2c83104](https://github.com/myvoow/blockblast-patches/commit/2c831049619283101606f3d7f7bcccf4f6d54633))",
+  "download_url": "https://github.com/myvoow/blockblast-patches/releases/download/v1.2.0/patches-1.2.0.mpp",
   "signature_download_url": "",
-  "version": "1.1.6"
+  "version": "1.2.0"
 }
