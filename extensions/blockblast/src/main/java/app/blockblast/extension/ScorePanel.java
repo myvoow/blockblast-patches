@@ -4,8 +4,6 @@
 package app.blockblast.extension;
 
 import android.app.Activity;
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -24,8 +22,6 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
-import android.widget.Toast;
-
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -72,17 +68,30 @@ final class ScorePanel {
     private ScorePanel(Activity activity) {
         this.activity = activity;
 
-        root = new FrameLayout(activity);
+        root = new FrameLayout(activity) {
+            @Override
+            public boolean dispatchKeyEvent(KeyEvent event) {
+                if (event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
+                    if (event.getAction() == KeyEvent.ACTION_UP) close();
+                    return true;
+                }
+                return super.dispatchKeyEvent(event);
+            }
+
+            @Override
+            protected void onDetachedFromWindow() {
+                super.onDetachedFromWindow();
+                removeCallbacks(refresh);
+            }
+        };
         root.setTag(PANEL_TAG);
         root.setBackgroundColor(0x99000000);
         root.setClickable(true); // The game gets no touch while the panel is open.
         root.setFocusableInTouchMode(true);
-        root.setOnKeyListener(new View.OnKeyListener() {
+        root.setOnClickListener(new View.OnClickListener() {
             @Override
-            public boolean onKey(View v, int keyCode, KeyEvent event) {
-                if (keyCode != KeyEvent.KEYCODE_BACK) return false;
-                if (event.getAction() == KeyEvent.ACTION_UP) close();
-                return true;
+            public void onClick(View v) {
+                close();
             }
         });
 
@@ -171,25 +180,14 @@ final class ScorePanel {
         free.addView(ok, okParams);
         card.addView(free, matchWidth(dp(4)));
 
-        status = text("", 11);
+        status = text("", 12);
         status.setTextColor(0xFFB8BCD0);
-        status.setTextIsSelectable(true);
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(status);
-        card.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(200)));
-        ((LinearLayout.LayoutParams) scroll.getLayoutParams()).topMargin = dp(10);
-
-        TextView copy = button("Copier le rapport", COLOR_SECONDARY);
-        copy.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        copy.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                copyReport();
-            }
-        });
-        LinearLayout.LayoutParams copyParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(36));
-        copyParams.topMargin = dp(6);
-        card.addView(copy, copyParams);
+        LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(120));
+        scrollParams.topMargin = dp(10);
+        card.addView(scroll, scrollParams);
 
         LinearLayout actions = new LinearLayout(activity);
         actions.setOrientation(LinearLayout.HORIZONTAL);
@@ -221,9 +219,7 @@ final class ScorePanel {
         root.requestFocus();
         updateValue();
         ScoreMod.eval(activity, PAUSE_JS);
-        // Installs the hooks now, so the panel can show what was found, then searches deeper.
         ScoreMod.inject();
-        ScoreMod.deepScan();
         root.post(refresh);
     }
 
@@ -273,65 +269,50 @@ final class ScorePanel {
         String error = ScoreMod.engineError;
         String report = ScoreMod.report;
         if (error != null) return sb.append("Moteur : ").append(error).toString();
-        if (report == null) return sb.append("Moteur : en attente du jeu (lance une partie)").toString();
+        if (report == null) return sb.append("Moteur : en attente du jeu").toString();
         try {
             JSONObject json = new JSONObject(report);
-            JSONArray instances = json.optJSONArray("i");
-            JSONArray counts = json.optJSONArray("n");
-            String target = json.optString("t", "score");
-            sb.append("Moteur OK, ").append(ScoreMod.format((float) json.optDouble("m", 1))).append(" (script v")
-                    .append(json.optInt("v", 0)).append(')');
-            if (instances == null || instances.length() == 0) {
-                sb.append("\nScore du jeu : pas encore trouvé, lance une partie");
+            float mult = (float) json.optDouble("m", 1);
+            sb.append("Moteur OK · ").append(ScoreMod.format(mult))
+                    .append(" (v").append(json.optInt("v", 0)).append(')');
+
+            JSONArray modes = json.optJSONArray("h");
+            if (modes != null && modes.length() > 0) {
+                sb.append("\nHooks actifs : ");
+                for (int i = 0; i < modes.length(); i++) {
+                    if (i > 0) sb.append(", ");
+                    sb.append(modes.getString(i));
+                }
             } else {
-                sb.append("\nScore du jeu : trouvé (").append(target).append(')');
+                sb.append("\nHooks : en attente d'une partie");
             }
-            list(sb, null, instances);
-            String find = json.optString("fi", "");
-            if (find.length() > 0) sb.append("\nRecherche : ").append(find);
-            if (!json.isNull("ui") && json.has("ui")) sb.append("\nScore affiché : ").append(json.opt("ui"));
-            if (!json.isNull("sv") && json.has("sv")) sb.append(", sauvegardé : ").append(json.opt("sv"));
-            String fn = json.optString("a3", "");
-            sb.append("\n\nFonction du score : ").append(fn.length() > 0 ? fn : "en apprentissage, joue des coups qui rapportent des points");
-            String traced = json.optString("tf", "");
-            if (traced.length() > 0) sb.append("\n").append(traced);
-            list(sb, "Candidats (ont porté les points)", json.optJSONArray("cd"));
-            list(sb, "Écartés", json.optJSONArray("bl"));
-            String track = json.optString("tr", "");
-            if (track.length() > 0) sb.append("\nSuivi du score : ").append(track);
-            list(sb, "Scores suivis", json.optJSONArray("w"));
-            if (counts != null && counts.length() == 2) {
-                sb.append("\n\nChangements du score : ").append(counts.optInt(0))
-                        .append(", multipliés : ").append(counts.optInt(1));
+
+            if (mult == ScoreMod.MIN) {
+                sb.append("\nInactif à x1 (choisis un multiplicateur)");
             }
-            list(sb, "Derniers changements (avant → demandé ⇒ appliqué)", json.optJSONArray("k"));
-            list(sb, "Mises à jour de l'affichage", json.optJSONArray("us"));
-            list(sb, "Sauvegardes du score", json.optJSONArray("sf"));
-            list(sb, "Appels des fonctions « score »", json.optJSONArray("fs"));
-            String deep = json.optString("d", "");
-            if (deep.length() > 0) {
-                sb.append("\n\nRecherche profonde : ").append(deep);
-                list(sb, "Mêmes valeurs que le score", json.optJSONArray("f"));
-                list(sb, "Méthodes « score »", json.optJSONArray("fn"));
+
+            if (!json.isNull("s") && json.has("s")) {
+                sb.append("\nScore : ").append(json.opt("s"));
+                if (!json.isNull("b") && json.has("b")) {
+                    sb.append(" · Meilleur : ").append(json.opt("b"));
+                }
             }
-            list(sb, "Sauvegardes", json.optJSONArray("ls"));
+
+            int moves = json.optInt("n", 0);
+            if (moves > 0) {
+                sb.append("\nCoups multipliés : ").append(moves);
+            }
+
+            JSONArray calls = json.optJSONArray("k");
+            if (calls != null && calls.length() > 0) {
+                for (int i = calls.length() - 1; i >= 0; i--) {
+                    sb.append("\n• ").append(calls.getString(i));
+                }
+            }
         } catch (Exception e) {
             sb.append("Rapport illisible");
         }
         return sb.toString();
-    }
-
-    private static void list(StringBuilder sb, String title, JSONArray items) throws Exception {
-        if (items == null || items.length() == 0) return;
-        if (title != null) sb.append("\n\n").append(title).append(" :");
-        for (int i = 0; i < items.length(); i++) sb.append("\n• ").append(items.getString(i));
-    }
-
-    private void copyReport() {
-        ClipboardManager clipboard = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
-        if (clipboard == null) return;
-        clipboard.setPrimaryClip(ClipData.newPlainText("Block Blast score", buildReport()));
-        Toast.makeText(activity, "Rapport copié", Toast.LENGTH_SHORT).show();
     }
 
     private void hideKeyboard() {
