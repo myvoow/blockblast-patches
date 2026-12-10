@@ -1,3 +1,9 @@
+## [1.1.0](https://github.com/myvoow/blockblast-patches/compare/v1.0.0...v1.1.0) (2026-12-10)
+
+### New Features
+
+* add a hidden score multiplier panel ([89c6a23](https://github.com/myvoow/blockblast-patches/commit/89c6a23e6350737d6a0146e53c6dd8bce9a0a8fb))
+
 ## 1.0.0 (2026-11-24)
 
 ### New Features
