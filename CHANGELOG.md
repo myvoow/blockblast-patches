@@ -1,3 +1,9 @@
+## [1.1.1](https://github.com/myvoow/blockblast-patches/compare/v1.1.0...v1.1.1) (2026-12-10)
+
+### Bug Fixes
+
+* multiply the score when the game replaces its state object ([7f4ce4c](https://github.com/myvoow/blockblast-patches/commit/7f4ce4c7d105fec9a090e9c809b9541aa51f02c1))
+
 ## [1.1.0](https://github.com/myvoow/blockblast-patches/compare/v1.0.0...v1.1.0) (2026-12-10)
 
 ### New Features
